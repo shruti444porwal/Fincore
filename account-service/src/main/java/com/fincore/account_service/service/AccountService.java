@@ -5,14 +5,11 @@ import com.fincore.account_service.entity.AccountStatus;
 import com.fincore.account_service.entity.Audit;
 import com.fincore.account_service.entity.Transaction;
 import com.fincore.account_service.entity.TransactionType;
-import com.fincore.account_service.kafka.AccountEventProducer;
+
 import com.fincore.account_service.repository.AccountRepository;
 import com.fincore.account_service.repository.AuditRepository;
 import com.fincore.account_service.repository.TransactionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.CachePut;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -29,9 +26,6 @@ public class AccountService {
     private TransactionRepository transactionRepository;
 
     @Autowired
-    private AccountEventProducer accountEventProducer;
-
-    @Autowired
     private AuditRepository auditRepository;
 
     // Create a new account
@@ -46,15 +40,13 @@ public class AccountService {
         return accountRepository.findAll();
     }
 
-    // Get account by ID - now cached in Redis
-    @Cacheable(value = "accounts", key = "#id")
+    // Get account by ID - REMOVED @Cacheable
     public Account getAccountById(UUID id) {
         return accountRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Account not found with id: " + id));
     }
 
-    // Deposit money into an account
-    @CachePut(value = "accounts", key = "#id")
+    // Deposit money into an account - REMOVED @CachePut
     public Account deposit(UUID id, BigDecimal amount) {
         Account account = accountRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Account not found with id: " + id));
@@ -67,14 +59,12 @@ public class AccountService {
         Transaction txn = new Transaction(id, TransactionType.DEPOSIT, amount);
         transactionRepository.save(txn);
 
-        accountEventProducer.publishEvent("DEPOSIT: Account " + id + " credited with " + amount);
         auditRepository.save(new Audit("Deposit of " + amount + " to account " + id));
 
         return account;
     }
 
-    // Withdraw money from an account
-    @CachePut(value = "accounts", key = "#id")
+    // Withdraw money from an account - REMOVED @CachePut
     public Account withdraw(UUID id, BigDecimal amount) {
         Account account = accountRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Account not found with id: " + id));
@@ -90,19 +80,17 @@ public class AccountService {
         Transaction txn = new Transaction(id, TransactionType.WITHDRAWAL, amount);
         transactionRepository.save(txn);
 
-        accountEventProducer.publishEvent("WITHDRAWAL: Account " + id + " debited with " + amount);
         auditRepository.save(new Audit("Withdrawal of " + amount + " from account " + id));
 
         return account;
     }
 
-    // Get transaction history for an account (Statement Generation)
+    // Get transaction history for an account
     public List<Transaction> getStatement(UUID accId) {
         return transactionRepository.findByAccId(accId);
     }
 
-    // Freeze an account
-    @CachePut(value = "accounts", key = "#id")
+    // Freeze an account - REMOVED @CachePut
     public Account freezeAccount(UUID id) {
         Account account = accountRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Account not found with id: " + id));
@@ -112,8 +100,7 @@ public class AccountService {
         return account;
     }
 
-    // Close an account
-    @CachePut(value = "accounts", key = "#id")
+    // Close an account - REMOVED @CachePut
     public Account closeAccount(UUID id) {
         Account account = accountRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Account not found with id: " + id));
@@ -123,8 +110,7 @@ public class AccountService {
         return account;
     }
 
-    // Reopen a frozen account
-    @CachePut(value = "accounts", key = "#id")
+    // Reopen a frozen account - REMOVED @CachePut
     public Account reopenAccount(UUID id) {
         Account account = accountRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Account not found with id: " + id));

@@ -1,0 +1,9 @@
+spring.application.name=account-service
+server.port=8081
+
+spring.datasource.url=jdbc:postgresql://localhost:5432/fincore_db
+spring.datasource.username=postgres
+spring.datasource.password=YOUR_PASSWORD_HERE
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
